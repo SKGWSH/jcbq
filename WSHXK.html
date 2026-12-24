@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+ <title>此刻因你而显得有意义</title>
+
+ <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+
+ <style>
+  * { box-sizing: border-box; }
+
+  html, body {
+   margin: 0;
+   height: 100%;
+   overflow: hidden;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   background: #161616;
+   color: #c5a880;
+   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  label {
+   display: inline-block;
+   background-color: #161616;
+   padding: 16px;
+   border-radius: 0.3rem;
+   cursor: pointer;
+   margin-top: 1rem;
+   width: 300px;
+   max-width: 86vw;
+   border-radius: 10px;
+   border: 1px solid #c5a880;
+   text-align: center;
+  }
+
+  ul { list-style-type: none; padding: 0; margin: 0; }
+
+  .btn {
+   background-color: #161616;
+   border-radius: 10px;
+   color: #c5a880;
+   border: 1px solid #c5a880;
+   padding: 16px;
+   width: 300px;
+   max-width: 86vw;
+   margin-bottom: 16px;
+   line-height: 1.5;
+   cursor: pointer;
+   font-size: 15px;
+  }
+  .btn:hover { background: #2a2118; border-color: #e8c98f; }
+
+  .separator {
+   font-weight: bold;
+   text-align: center;
+   width: 300px;
+   max-width: 86vw;
+   margin: 16px 0px;
+   color: #a07676;
+  }
+
+  .title {
+   color: #a07676;
+   font-weight: bold;
+   font-size: 1.25rem;
+   margin-bottom: 16px;
+  }
+
+  .text-loading { font-size: 1.1rem; text-align: center; line-height: 1.8; }
+
+  /* ===== 登录 / 礼物页 ===== */
+  #loginScreen {
+   position: fixed;
+   inset: 0;
+   z-index: 100;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   background:
+    radial-gradient(circle at 20% 20%, rgba(160,118,118,.25), transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(197,168,128,.18), transparent 40%),
+    #100d0d;
+   padding: 20px;
+  }
+  .login-card {
+   width: 380px;
+   max-width: 92vw;
+   text-align: center;
+   padding: 36px 28px;
+   border: 1px solid rgba(197,168,128,.45);
+   border-radius: 20px;
+   background: rgba(22,22,22,.72);
+   backdrop-filter: blur(10px);
+   box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .login-card .wish { letter-spacing: 4px; font-size: 13px; color: #a07676; margin-bottom: 14px; }
+  .login-card h1 { font-size: 26px; color: #e8c98f; margin: 0 0 10px; font-weight: 700; }
+  .login-card .sub { font-size: 14px; color: #c5a880; line-height: 1.8; margin-bottom: 24px; opacity: .9; }
+  #nameInput {
+   width: 100%; padding: 14px 16px; border-radius: 10px;
+   border: 1px solid #c5a880; background: #161616; color: #e8c98f;
+   font-size: 16px; text-align: center; outline: none;
+  }
+  #nameInput::placeholder { color: #7a6a55; }
+  #enterBtn {
+   margin-top: 18px; width: 100%; padding: 15px; border-radius: 10px;
+   border: 1px solid #e8c98f; background: linear-gradient(135deg,#6b4a3a,#3a2a22);
+   color: #ffe9c4; font-size: 16px; letter-spacing: 2px; cursor: pointer;
+  }
+  #loginTip { margin-top: 14px; min-height: 20px; font-size: 13px; color: #d98b8b; }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+  /* ===== 音乐选择遮罩 ===== */
+  #overlay {
+   position: fixed;
+   inset: 0;
+   z-index: 50;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   background: rgba(16,13,13,.82);
+   padding: 20px;
+   overflow-y: auto;
+  }
+
+  /* ===== 字幕面板 ===== */
+  #lyricPanel {
+   position: fixed;
+   left: 50%; top: 72%;
+   transform: translateX(-50%);
+   z-index: 40;
+   width: min(640px, 92vw);
+   user-select: none;
+   -webkit-user-select: none;
+   touch-action: pan-y;
+  }
+  .lyric-bar {
+   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+   justify-content: center; margin-bottom: 8px; padding: 6px 10px;
+   border-radius: 12px; background: rgba(22,22,22,.6);
+   border: 1px solid rgba(197,168,128,.35);
+   backdrop-filter: blur(6px); cursor: grab;
+  }
+  .lyric-bar:active { cursor: grabbing; }
+  .lyric-bar .grip { color: #a07676; font-size: 13px; }
+  .lyric-bar .lyric-title { font-size: 12px; color: #c5a880; margin-right: 4px; }
+  .lyric-bar button, .lyric-bar select {
+   background: #161616; color: #c5a880; border: 1px solid #c5a880;
+   border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+  }
+  .lyric-bar select { padding: 4px 6px; }
+  .lyric-text {
+   text-align: center; color: #ffe9c4; font-size: 18px; line-height: 1.7;
+   text-shadow: 0 2px 10px rgba(0,0,0,.8); padding: 0 12px; word-break: break-word;
+  }
+  .lyric-text.fade-in { animation: lyricFade .6s ease; }
+  @keyframes lyricFade {
+   0% { opacity: 0; transform: translateY(8px); }
+   100% { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== 祝福文案（逐句轮换） ===== */
+  #blessBox {
+   position: fixed; left: 50%; top: 16%; transform: translateX(-50%);
+   z-index: 35; width: min(620px, 92vw); text-align: center;
+   pointer-events: none; opacity: 0; transition: opacity .6s ease;
+  }
+  #blessBox.show { opacity: 1; }
+  #blessText {
+   display: inline-block; font-size: 20px; line-height: 1.8; letter-spacing: 1px;
+   color: #ffe9c4; text-shadow: 0 2px 12px rgba(0,0,0,.85);
+   padding: 0 16px;
+  }
+  @media (max-width: 600px) { #blessText { font-size: 16px; } }
+  #tipBox {
+   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+   z-index: 60; text-align: center; color: #c5a880; font-size: 15px; line-height: 1.8;
+   padding: 18px 22px; background: rgba(22,22,22,.88);
+   border: 1px solid rgba(197,168,128,.4); border-radius: 14px;
+   max-width: 86vw; display: none;
+  }
+  #lyricFloatBtn {
+   position: fixed; right: 16px; bottom: 24px; z-index: 40;
+   width: 46px; height: 46px; border-radius: 50%;
+   border: 1px solid #c5a880; background: rgba(22,22,22,.7);
+   color: #e8c98f; font-size: 18px; cursor: pointer;
+  }
+  .hidden-sub { display: none !important; }
+
+  @media (max-width: 600px) {
+   .login-card h1 { font-size: 22px; }
+   .lyric-text { font-size: 16px; }
+   .lyric-bar { gap: 6px; }
+  }
+ </style>
+
+ <script>
+  window.console = window.console || function(t) {};
+ </script>
+</head>
+
+<body translate="no">
+
+ <!-- ===== 登录礼物页 ===== -->
+ <div id="loginScreen">
+  <div class="login-card">
+   <div class="wish">MERRY CHRISTMAS</div>
+   <h1>致 王舒航 ❤</h1>
+   <div class="sub">这份圣诞小惊喜，只送给专属的你。<br>输入你的名字，拆开属于我们的冬夜。</div>
+   <input id="nameInput" type="text" placeholder="写下你的名字呀" autocomplete="off">
+   <button id="enterBtn" type="button">拆开这份圣诞惊喜 ✨</button>
+   <div id="loginTip"></div>
+  </div>
+ </div>
+
+ <!-- ===== 音乐选择（原页面保留） ===== -->
+ <div id="overlay">
+  <ul>
+   <li class="title">请选择音乐</li>
+   <li><button class="btn" id="btnA" type="button">Ambiguous</button></li>
+   <li><button class="btn" id="btnB" type="button">Earnest Snow</button></li>
+   <li><button class="btn" id="btnC" type="button">Love Before Time</button></li>
+   <li><button class="btn" id="btnD" type="button">What else do you want from me</button></li>
+   <li class="separator">或者</li>
+   <li>
+    <input type="file" id="upload" accept="audio/*" hidden />
+    <label for="upload">打开我的歌单</label>
+   </li>
+  </ul>
+ </div>
+
+ <!-- ===== 祝福文案（逐句轮换） ===== -->
+ <div id="blessBox"><span id="blessText"></span></div>
+
+ <!-- ===== 临时提示（加载失败等） ===== -->
+ <div id="tipBox"></div>
+
+ <!-- ===== 字幕面板 ===== -->
+ <div id="lyricPanel" class="hidden-sub">
+  <div class="lyric-bar" id="lyricBar">
+   <span class="grip">✥</span>
+   <span class="lyric-title">歌词</span>
+   <button id="lyricToggle" type="button">隐藏</button>
+   <button id="lyricMinus" type="button">A-</button>
+   <button id="lyricPlus" type="button">A+</button>
+   <select id="lyricPos">
+    <option value="top">顶部</option>
+    <option value="middle">中部</option>
+    <option value="bottom" selected>底部</option>
+   </select>
+  </div>
+  <div class="lyric-text" id="lyricText"></div>
+ </div>
+ <button id="lyricFloatBtn" class="hidden-sub" type="button" title="打开歌词">♪</button>
+
+ <script src="https://cdn.jsdelivr.net/npm/three@0.115.0/build/three.min.js"></script>
+ <script src="https://cdn.jsdelivr.net/npm/three@0.115.0/examples/js/postprocessing/EffectComposer.js"></script>
+ <script src="https://cdn.jsdelivr.net/npm/three@0.115.0/examples/js/postprocessing/RenderPass.js"></script>
+ <script src="https://cdn.jsdelivr.net/npm/three@0.115.0/examples/js/postprocessing/ShaderPass.js"></script>
+ <script src="https://cdn.jsdelivr.net/npm/three@0.115.0/examples/js/shaders/CopyShader.js"></script>
+ <script src="https://cdn.jsdelivr.net/npm/three@0.115.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+ <script src="https://cdn.jsdelivr.net/npm/three@0.115.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+ <script id="rendered-js" >
+  const { PI, sin, cos } = Math;
+  const TAU = 2 * PI;
+
+  const map = (value, sMin, sMax, dMin, dMax) => {
+   return dMin + (value - sMin) / (sMax - sMin) * (dMax - dMin);
+  };
+  const range = (n, m = 0) => Array(n).fill(m).map((i, j) => i + j);
+  const rand = (max, min = 0) => min + Math.random() * (max - min);
+  const randInt = (max, min = 0) => Math.floor(min + Math.random() * (max - min));
+  const randChoise = arr => arr[randInt(arr.length)];
+  const polar = (ang, r = 1) => [r * cos(ang), r * sin(ang)];
+
+  /* ============================================================
+   * 歌单配置（文件名与 audio/ 文件夹内保持一致，含空格大小写）
+   * lines 为内嵌歌词 [秒数, "歌词"]；一句一行，按时间从小到大排
+   * 也可在 audio/ 放同名 .lrc（如 ambiguous.lrc），会优先加载
+   * ============================================================ */
+  /* 歌词填写说明：
+   * 每行一条：[秒数, "歌词文字"]，秒数可以写小数（如 12.5）。
+   * 前奏长的歌，把第一句的秒数改成人声真正进来的时间。
+   * 下面是占位示例，把引号里的文字换成真实歌词即可；时间对不上就改秒数。
+   * 也可以在 audio/ 文件夹放同名 .lrc（如 Earnest Snow.lrc），会自动优先加载。
+   */
+  const tracks = [
+   {
+    file: "audio/ambiguous.mp3",
+    lines: [
+     [0.0,  "❄ 圣诞夜的雪，悄悄落进心里"],
+     [8.0,  "王舒航，愿你今夜所有愿望都实现"],
+     [16.0, "灯火温柔，而你是最亮的那一束光"],
+     [24.0, "Merry Christmas, my love ❤"]
+    ]
+   },
+   {
+    file: "audio/Earnest Snow.mp3",
+    lines: [
+     [0.0,  "你的情绪是真实的，它不以任何方式束缚你"],
+     [8.0,  "情绪流经身体各处，但你并不陷入其中"],
+     [16.0, "生活永远是现在经历的这一刻"],
+     [24.0, "平安喜乐，我中意的人 ❤"]
+    ]
+   },
+   {
+    file: "audio/Love Before Time.mp3",
+    lines: [
+     [0.0,  "时光之前，先遇见你"],
+     [8.0,  "雪落无声，想念有痕"],
+     [16.0, "生活有千姿百态，但独属于你"],
+     [24.0, "不必匆忙，不必闪耀，只需成为你自己 "]
+    ]
+   },
+   {
+    file: "audio/What else do you want from me.mp3",
+    lines: [
+     [0.0,  "除了这满天星光，我还能给你什么"],
+     [8.0,  "把整个冬天的温暖，都打包送给你"],
+     [16.0, "有时候重要的事情也会迟来一步"],
+     [24.0, "王舒航，谢谢你出现在我的生命里"]
+    ]
+   }
+  ];
+
+  let scene, camera, renderer, analyser;
+  let sceneBuilt = false;
+  let step = 0;
+  const uniforms = {
+   time: { type: "f", value: 0.0 },
+   step: { type: "f", value: 0.0 }
+  };
+
+  const params = {
+   exposure: 1,
+   bloomStrength: 0.9,
+   bloomThreshold: 0,
+   bloomRadius: 0.5
+  };
+
+  let composer;
+
+  const fftSize = 2048;
+  const totalPoints = 4000;
+  const dummyData = new Uint8Array(fftSize / 2);
+
+  const listener = new THREE.AudioListener();
+  const audio = new THREE.Audio(listener);
+
+  /* ---------- 登录页交互 ---------- */
+  const loginScreen = document.getElementById("loginScreen");
+  const nameInput = document.getElementById("nameInput");
+  const enterBtn = document.getElementById("enterBtn");
+  const loginTip = document.getElementById("loginTip");
+
+  function enterSite() {
+   const name = (nameInput.value || "").trim();
+   if (name.includes("舒航")) {
+    loginTip.textContent = "";
+    loginScreen.style.transition = "opacity .6s ease";
+    loginScreen.style.opacity = "0";
+    setTimeout(() => { loginScreen.style.display = "none"; }, 600);
+   } else {
+    loginTip.textContent = "咦，名字不对哦，再看看礼物卡片上写的是谁～";
+    loginScreen.querySelector(".login-card").classList.remove("shake");
+    void loginScreen.offsetWidth;
+    loginScreen.querySelector(".login-card").classList.add("shake");
+   }
+  }
+  enterBtn.addEventListener("click", enterSite);
+  nameInput.addEventListener("keydown", e => { if (e.key === "Enter") enterSite(); });
+
+  /* ---------- 字幕系统 ---------- */
+  const lyricPanel = document.getElementById("lyricPanel");
+  const lyricText = document.getElementById("lyricText");
+  const lyricBar = document.getElementById("lyricBar");
+  const lyricToggle = document.getElementById("lyricToggle");
+  const lyricFloatBtn = document.getElementById("lyricFloatBtn");
+  const lyricPos = document.getElementById("lyricPos");
+  const lyricMinus = document.getElementById("lyricMinus");
+  const lyricPlus = document.getElementById("lyricPlus");
+
+  let currentLines = [];
+  let lyricIndex = -1;
+  let lyricVisible = true;
+  let fontSize = 18;
+
+  function parseLRC(text) {
+   const out = [];
+   text.split(/\r?\n/).forEach(line => {
+    const tags = line.match(/\[(\d+):(\d+)(?:[.:](\d+))?\]/g);
+    if (!tags) return;
+    const content = line.replace(/\[(\d+):(\d+)(?:[.:](\d+))?\]/g, "").trim();
+    tags.forEach(tag => {
+     const m = tag.match(/\[(\d+):(\d+)(?:[.:](\d+))?\]/);
+     const t = +m[1] * 60 + +m[2] + (m[3] ? +("0." + m[3]) : 0);
+     out.push([t, content]);
+    });
+   });
+   return out.sort((a, b) => a[0] - b[0]);
+  }
+
+  async function loadLyrics(index) {
+   currentLines = (tracks[index].lines || []).slice();
+   try {
+    const base = tracks[index].file.replace(/^.*\//, "").replace(/\.[^.]+$/, "");
+    const res = await fetch("audio/" + encodeURIComponent(base) + ".lrc");
+    if (res.ok) {
+     const parsed = parseLRC(await res.text());
+     if (parsed.length) currentLines = parsed;
+    }
+   } catch (e) { /* 无 LRC 时用内嵌歌词 */ }
+
+   lyricIndex = -1;
+   showLyricPanel();
+   applyFontSize();
+   syncLyric();
+  }
+
+  function showLyricPanel() {
+   lyricPanel.classList.remove("hidden-sub");
+   lyricFloatBtn.classList.add("hidden-sub");
+   lyricVisible = true;
+   lyricToggle.textContent = "隐藏";
+   lyricText.style.display = "";
+  }
+  function collapseLyricPanel() {
+   lyricPanel.classList.add("hidden-sub");
+   lyricFloatBtn.classList.remove("hidden-sub");
+  }
+
+  // 当前播放秒数（基于原 Audio 对象）
+  function nowTime() {
+   if (!audio || !audio.isPlaying) return 0;
+   return Math.max(0, audio.context.currentTime - audio._startedAt);
+  }
+
+  function syncLyric() {
+   if (!currentLines.length || !lyricVisible) return;
+   const t = nowTime();
+   let idx = -1;
+   for (let i = 0; i < currentLines.length; i++) {
+    if (currentLines[i][0] <= t) idx = i; else break;
+   }
+   if (idx !== lyricIndex) {
+    lyricIndex = idx;
+    lyricText.textContent = idx >= 0 ? currentLines[idx][1] : "";
+    if (idx >= 0) {
+     lyricText.classList.remove("fade-in");
+     void lyricText.offsetWidth;
+     lyricText.classList.add("fade-in");
+    }
+   }
+  }
+
+  // 字幕独立计时，不依赖场景初始化
+  function lyricLoop() {
+   syncLyric();
+   requestAnimationFrame(lyricLoop);
+  }
+  requestAnimationFrame(lyricLoop);
+
+  // 点“隐藏”：整个面板收进右下角 ♪ 小图标；点小图标再展开
+  lyricToggle.addEventListener("click", () => {
+   if (lyricVisible) collapseLyricPanel(); else showLyricPanel();
+  });
+  lyricFloatBtn.addEventListener("click", showLyricPanel);
+
+  function applyFontSize() { lyricText.style.fontSize = fontSize + "px"; }
+  lyricPlus.addEventListener("click", () => { fontSize = Math.min(30, fontSize + 2); applyFontSize(); });
+  lyricMinus.addEventListener("click", () => { fontSize = Math.max(12, fontSize - 2); applyFontSize(); });
+
+  lyricPos.addEventListener("change", () => {
+   const v = lyricPos.value;
+   lyricPanel.style.transform = "translateX(-50%)";
+   lyricPanel.style.left = "50%";
+   if (v === "top") lyricPanel.style.top = "12%";
+   else if (v === "middle") lyricPanel.style.top = "46%";
+   else lyricPanel.style.top = "72%";
+  });
+
+  // 拖拽（鼠标 + 触屏）
+  let dragging = false, offX = 0, offY = 0;
+  lyricBar.addEventListener("pointerdown", e => {
+   if (e.target.closest("button, select")) return;
+   dragging = true;
+   lyricBar.setPointerCapture(e.pointerId);
+   const rect = lyricPanel.getBoundingClientRect();
+   offX = e.clientX - rect.left;
+   offY = e.clientY - rect.top;
+   lyricPanel.style.transform = "none";
+   e.preventDefault();
+  });
+  lyricBar.addEventListener("pointermove", e => {
+   if (!dragging) return;
+   const x = Math.min(Math.max(e.clientX - offX, 0), window.innerWidth - lyricPanel.offsetWidth);
+   const y = Math.min(Math.max(e.clientY - offY, 0), window.innerHeight - lyricPanel.offsetHeight);
+   lyricPanel.style.left = x + "px";
+   lyricPanel.style.top = y + "px";
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev =>
+   lyricBar.addEventListener(ev, () => { dragging = false; }));
+
+  /* ---------- 祝福文案（逐句轮换） ---------- */
+  const blessBox = document.getElementById("blessBox");
+  const blessText = document.getElementById("blessText");
+  const tipBox = document.getElementById("tipBox");
+  let tipTimer;
+
+  const blessings = [
+   "王舒航，遇见你是我这段时间最温柔的运气。",
+   "愿你少熬夜、多爱惜自己，身体一直健健康康的。",
+   "往后若遇得良人，被人放在心上，日子过得自在安稳足以",
+   "哪怕我们走不到最后，我也真心盼你岁岁平安、事事顺心。",
+   "望你眼里有光，身边有伴，往后的每一天都被温柔以待。",
+   "祝你每天都有幸福洋溢感，我有放在❤上的人",
+   "记录与2026年12月25日SSK(松炎落)"
+  ];
+  let blessTimer = null, blessIndex = -1;
+
+  function showOverlayMessage(html) {
+   tipBox.innerHTML = html;
+   tipBox.style.display = "block";
+   clearTimeout(tipTimer);
+   tipTimer = setTimeout(() => { tipBox.style.display = "none"; }, 5000);
+  }
+
+  function startBlessing() {
+   if (blessTimer) return;
+   blessIndex = -1;
+   nextBlessing();
+  }
+
+  function nextBlessing() {
+   blessIndex++;
+   if (blessIndex >= blessings.length) {
+    blessBox.classList.remove("show");
+    blessTimer = null;
+    return;
+   }
+   blessText.textContent = blessings[blessIndex];
+   blessBox.classList.add("show");
+   blessTimer = setTimeout(() => {
+    blessBox.classList.remove("show");
+    blessTimer = setTimeout(nextBlessing, 600);
+   }, 3600);
+  }
+
+  /* ---------- 原音频与场景逻辑（保留） ---------- */
+  document.getElementById("upload").addEventListener("change", uploadAudio, false);
+
+  const buttons = document.querySelectorAll(".btn");
+  buttons.forEach((button, index) =>
+   button.addEventListener("click", () => loadAudio(index)));
+
+  function buildScene() {
+   if (sceneBuilt) return;
+   sceneBuilt = true;
+   const overlay = document.getElementById("overlay");
+   if (overlay) overlay.remove();
+
+   scene = new THREE.Scene();
+   renderer = new THREE.WebGLRenderer({ antialias: true });
+   renderer.setPixelRatio(window.devicePixelRatio);
+   renderer.setSize(window.innerWidth, window.innerHeight);
+   document.body.appendChild(renderer.domElement);
+
+   camera = new THREE.PerspectiveCamera(
+    60, window.innerWidth / window.innerHeight, 1, 1000);
+
+   camera.position.set(-0.09397456774197047, -2.5597086635726947, 24.420789670889008);
+   camera.rotation.set(0.10443543723052419, -0.003827152981119352, 0.0004011488708739715);
+
+   const format = renderer.capabilities.isWebGL2 ?
+    THREE.RedFormat :
+    THREE.LuminanceFormat;
+
+   uniforms.tAudioData = {
+    value: new THREE.DataTexture(analyser ? analyser.data : dummyData, fftSize / 2, 1, format)
+   };
+
+   addPlane(scene, uniforms, 3000);
+   addSnow(scene, uniforms);
+
+   range(10).map(i => {
+    addTree(scene, uniforms, totalPoints, [20, 0, -20 * i]);
+    addTree(scene, uniforms, totalPoints, [-20, 0, -20 * i]);
+   });
+
+   const renderScene = new THREE.RenderPass(scene, camera);
+
+   const bloomPass = new THREE.UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+
+   bloomPass.threshold = params.bloomThreshold;
+   bloomPass.strength = params.bloomStrength;
+   bloomPass.radius = params.bloomRadius;
+
+   composer = new THREE.EffectComposer(renderer);
+   composer.addPass(renderScene);
+   composer.addPass(bloomPass);
+
+   addListners(camera, renderer, composer);
+   animate();
+  }
+
+  // 播放前恢复被浏览器挂起的 AudioContext（手机/桌面都更稳）
+  function resumeAudio() {
+   try {
+    if (listener.context && listener.context.state === 'suspended') listener.context.resume();
+   } catch (e) {}
+  }
+
+  // 音频就绪后挂上分析器，并把频谱数据接到纹理上
+  function bindAnalyser() {
+   analyser = new THREE.AudioAnalyser(audio, fftSize);
+   if (renderer && uniforms.tAudioData) {
+    const format = renderer.capabilities.isWebGL2 ? THREE.RedFormat : THREE.LuminanceFormat;
+    uniforms.tAudioData.value = new THREE.DataTexture(analyser.data, fftSize / 2, 1, format);
+   }
+  }
+
+  function animate(time) {
+   if (analyser) analyser.getFrequencyData();
+   if (uniforms.tAudioData) uniforms.tAudioData.value.needsUpdate = true;
+   step = (step + 1) % 1000;
+   uniforms.time.value = time;
+   uniforms.step.value = step;
+   if (composer) composer.render();
+   requestAnimationFrame(animate);
+  }
+
+  function loadAudio(i) {
+   document.getElementById("overlay").innerHTML =
+    '<div class="text-loading">阿坤正在为你努力寻找曲库，别着急...</div>';
+
+   const fileName = tracks[i].file.split("/").pop();
+   const file = "audio/" + encodeURIComponent(fileName);
+   const loader = new THREE.AudioLoader();
+
+   loader.load(file, function (buffer) {
+    audio.setBuffer(buffer);
+    resumeAudio();
+    try { audio.play(); } catch (e) {}
+    bindAnalyser();
+    buildScene();
+   }, undefined, function () {
+    buildScene();
+    showOverlayMessage("没能加载音频，请核对文件：<br>" + fileName +
+     "<br>文件名需与 audio/ 文件夹内完全一致（大小写、空格）。");
+   });
+
+   loadLyrics(i);
+  }
+
+  function uploadAudio(event) {
+   const files = event.target.files;
+   if (!files || !files.length) return;
+   document.getElementById("overlay").innerHTML =
+    '<div class="text-loading">嘿嘿，就会翻我的歌是吧...</div>';
+   const reader = new FileReader();
+
+   reader.onload = function () {
+    const arrayBuffer = reader.result;
+    listener.context.decodeAudioData(arrayBuffer, function (audioBuffer) {
+     audio.setBuffer(audioBuffer);
+     resumeAudio();
+     try { audio.play(); } catch (e) {}
+     bindAnalyser();
+     buildScene();
+     startBlessing();
+    }, function () {
+     buildScene();
+     showOverlayMessage("这首没能解码，可能是格式不支持，换一首试试～");
+    });
+   };
+   reader.onerror = function () {
+    buildScene();
+    showOverlayMessage("读取文件失败，换一首试试～");
+   };
+   reader.readAsArrayBuffer(files[0]);
+   event.target.value = "";
+  }
+
+  function addTree(scene, uniforms, totalPoints, treePosition) {
+   const vertexShader = `
+   attribute float mIndex;
+   varying vec3 vColor;
+   varying float opacity;
+   uniform sampler2D tAudioData;
+
+   float norm(float value, float min, float max ){
+    return (value - min) / (max - min);
+   }
+   float lerp(float norm, float min, float max){
+    return (max - min) * norm + min;
+   }
+   float map(float value, float sourceMin, float sourceMax, float destMin, float destMax){
+    return lerp(norm(value, sourceMin, sourceMax), destMin, destMax);
+   }
+
+   void main() {
+    vColor = color;
+    vec3 p = position;
+    vec4 mvPosition = modelViewMatrix * vec4( p, 1.0 );
+    float amplitude = texture2D( tAudioData, vec2( mIndex, 0.1 ) ).r;
+    float amplitudeClamped = clamp(amplitude-0.4,0.0, 0.6 );
+    float sizeMapped = map(amplitudeClamped, 0.0, 0.6, 1.0, 20.0);
+    opacity = map(mvPosition.z , -200.0, 15.0, 0.0, 1.0);
+    gl_PointSize = sizeMapped * ( 100.0 / -mvPosition.z );
+    gl_Position = projectionMatrix * mvPosition;
+   }
+   `;
+   const fragmentShader = `
+   varying vec3 vColor;
+   varying float opacity;
+   uniform sampler2D pointTexture;
+   void main() {
+    gl_FragColor = vec4( vColor, opacity );
+    gl_FragColor = gl_FragColor * texture2D( pointTexture, gl_PointCoord );
+   }
+   `;
+   const shaderMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+     ...uniforms,
+     pointTexture: {
+      value: new THREE.TextureLoader().load(`https://assets.codepen.io/3685267/spark1.png`) }
+    },
+    vertexShader,
+    fragmentShader,
+    blending: THREE.AdditiveBlending,
+    depthTest: false,
+    transparent: true,
+    vertexColors: true
+   });
+
+   const geometry = new THREE.BufferGeometry();
+   const positions = [];
+   const colors = [];
+   const sizes = [];
+   const phases = [];
+   const mIndexs = [];
+   const color = new THREE.Color();
+
+   for (let i = 0; i < totalPoints; i++) {
+    const t = Math.random();
+    const y = map(t, 0, 1, -8, 10);
+    const ang = map(t, 0, 1, 0, 6 * TAU) + TAU / 2 * (i % 2);
+    const [z, x] = polar(ang, map(t, 0, 1, 5, 0));
+    const modifier = map(t, 0, 1, 1, 0);
+    positions.push(x + rand(-0.3 * modifier, 0.3 * modifier));
+    positions.push(y + rand(-0.3 * modifier, 0.3 * modifier));
+    positions.push(z + rand(-0.3 * modifier, 0.3 * modifier));
+    color.setHSL(map(i, 0, totalPoints, 1.0, 0.0), 1.0, 0.5);
+    colors.push(color.r, color.g, color.b);
+    phases.push(rand(1000));
+    sizes.push(1);
+    mIndexs.push(map(i, 0, totalPoints, 1.0, 0.0));
+   }
+
+   geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+   geometry.setAttribute("size", new THREE.Float32BufferAttribute(sizes, 1));
+   geometry.setAttribute("phase", new THREE.Float32BufferAttribute(phases, 1));
+   geometry.setAttribute("mIndex", new THREE.Float32BufferAttribute(mIndexs, 1));
+
+   const tree = new THREE.Points(geometry, shaderMaterial);
+   const [px, py, pz] = treePosition;
+   tree.position.x = px;
+   tree.position.y = py;
+   tree.position.z = pz;
+   scene.add(tree);
+  }
+
+  function addSnow(scene, uniforms) {
+   const vertexShader = `
+   attribute float size;
+   attribute float phase;
+   attribute float phaseSecondary;
+   varying vec3 vColor;
+   varying float opacity;
+   uniform float time;
+   uniform float step;
+
+   float norm(float value, float min, float max ){
+    return (value - min) / (max - min);
+   }
+   float lerp(float norm, float min, float max){
+    return (max - min) * norm + min;
+   }
+   float map(float value, float sourceMin, float sourceMax, float destMin, float destMax){
+    return lerp(norm(value, sourceMin, sourceMax), destMin, destMax);
+   }
+   void main() {
+    float t = time* 0.0006;
+    vColor = color;
+    vec3 p = position;
+    p.y = map(mod(phase+step, 1000.0), 0.0, 1000.0, 25.0, -8.0);
+    p.x += sin(t+phase);
+    p.z += sin(t+phaseSecondary);
+    opacity = map(p.z, -150.0, 15.0, 0.0, 1.0);
+    vec4 mvPosition = modelViewMatrix * vec4( p, 1.0 );
+    gl_PointSize = size * ( 100.0 / -mvPosition.z );
+    gl_Position = projectionMatrix * mvPosition;
+   }
+   `;
+   const fragmentShader = `
+   uniform sampler2D pointTexture;
+   varying vec3 vColor;
+   varying float opacity;
+   void main() {
+    gl_FragColor = vec4( vColor, opacity );
+    gl_FragColor = gl_FragColor * texture2D( pointTexture, gl_PointCoord );
+   }
+   `;
+   function createSnowSet(sprite) {
+    const totalPoints = 300;
+    const shaderMaterial = new THREE.ShaderMaterial({
+     uniforms: {
+      ...uniforms,
+      pointTexture: { value: new THREE.TextureLoader().load(sprite) }
+     },
+     vertexShader,
+     fragmentShader,
+     blending: THREE.AdditiveBlending,
+     depthTest: false,
+     transparent: true,
+     vertexColors: true
+    });
+    const geometry = new THREE.BufferGeometry();
+    const positions = [];
+    const colors = [];
+    const sizes = [];
+    const phases = [];
+    const phaseSecondaries = [];
+    const color = new THREE.Color();
+    for (let i = 0; i < totalPoints; i++) {
+     const [x, y, z] = [rand(25, -25), 0, rand(15, -150)];
+     positions.push(x); positions.push(y); positions.push(z);
+     color.set(randChoise(["#f1d4d4", "#f1f6f9", "#eeeeee", "#f1f1e8"]));
+     colors.push(color.r, color.g, color.b);
+     phases.push(rand(1000));
+     phaseSecondaries.push(rand(1000));
+     sizes.push(rand(4, 2));
+    }
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setAttribute("size", new THREE.Float32BufferAttribute(sizes, 1));
+    geometry.setAttribute("phase", new THREE.Float32BufferAttribute(phases, 1));
+    geometry.setAttribute("phaseSecondary", new THREE.Float32BufferAttribute(phaseSecondaries, 1));
+    scene.add(new THREE.Points(geometry, shaderMaterial));
+   }
+   const sprites = [
+    "https://assets.codepen.io/3685267/snowflake1.png",
+    "https://assets.codepen.io/3685267/snowflake2.png",
+    "https://assets.codepen.io/3685267/snowflake3.png",
+    "https://assets.codepen.io/3685267/snowflake4.png",
+    "https://assets.codepen.io/3685267/snowflake5.png"
+   ];
+   sprites.forEach(sprite => createSnowSet(sprite));
+  }
+
+  function addPlane(scene, uniforms, totalPoints) {
+   const vertexShader = `
+   attribute float size;
+   attribute vec3 customColor;
+   varying vec3 vColor;
+   void main() {
+    vColor = customColor;
+    vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
+    gl_PointSize = size * ( 300.0 / -mvPosition.z );
+    gl_Position = projectionMatrix * mvPosition;
+   }
+   `;
+   const fragmentShader = `
+   uniform vec3 color;
+   uniform sampler2D pointTexture;
+   varying vec3 vColor;
+   void main() {
+    gl_FragColor = vec4( vColor, 1.0 );
+    gl_FragColor = gl_FragColor * texture2D( pointTexture, gl_PointCoord );
+   }
+   `;
+   const shaderMaterial = new THREE.ShaderMaterial({
+    uniforms: {
+     ...uniforms,
+     pointTexture: {
+      value: new THREE.TextureLoader().load(`https://assets.codepen.io/3685267/spark1.png`) }
+    },
+    vertexShader,
+    fragmentShader,
+    blending: THREE.AdditiveBlending,
+    depthTest: false,
+    transparent: true,
+    vertexColors: true
+   });
+   const geometry = new THREE.BufferGeometry();
+   const positions = [];
+   const colors = [];
+   const sizes = [];
+   const color = new THREE.Color();
+   for (let i = 0; i < totalPoints; i++) {
+    const [x, y, z] = [rand(-25, 25), 0, rand(-150, 15)];
+    positions.push(x); positions.push(y); positions.push(z);
+    color.set(randChoise(["#93abd3", "#f2f4c0", "#9ddfd3"]));
+    colors.push(color.r, color.g, color.b);
+    sizes.push(1);
+   }
+   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+   geometry.setAttribute("customColor", new THREE.Float32BufferAttribute(colors, 3));
+   geometry.setAttribute("size", new THREE.Float32BufferAttribute(sizes, 1));
+   const plane = new THREE.Points(geometry, shaderMaterial);
+   plane.position.y = -8;
+   scene.add(plane);
+  }
+
+  function addListners(camera, renderer, composer) {
+   window.addEventListener("resize", () => {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+    composer.setSize(width, height);
+   }, false);
+  }
+ </script>
+
+</body>
+
+</html>
