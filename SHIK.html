@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="icon" href="./favicon.ico" type="x-icon">
+    <link rel="shortcut icon" href="./favicon.ico" type="x-icon">
+  <title>💗 Love you 💗 SSK Dear friends 💗</title>
+  <style>
+    /* ============ 基础重置 ============ */
+    * { padding: 0; margin: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 20%, #3a1459 0%, #1a0b2e 52%, #050208 100%);
+      font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: #fff;
+    }
+
+    /* ============ 背景星空画布 ============ */
+    #stars {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* ============ 顶部标题 ============ */
+    .title-wrap {
+      position: fixed;
+      top: 6vh;
+      left: 0;
+      right: 0;
+      z-index: 5;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 20px;
+    }
+    .title-wrap h1 {
+      font-size: clamp(22px, 4.5vw, 38px);
+      font-weight: 700;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, #ffd6e8, #ff8fb8, #c9a7ff, #ffd6e8);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shine 6s linear infinite;
+      text-shadow: 0 0 24px rgba(255, 143, 184, .35);
+    }
+    .title-wrap p {
+      margin-top: 10px;
+      font-size: clamp(13px, 2.4vw, 17px);
+      letter-spacing: 4px;
+      color: rgba(255, 220, 235, .85);
+    }
+    @keyframes shine {
+      from { background-position: 0% 0; }
+      to   { background-position: 300% 0; }
+    }
+
+    /* ============ 魔方舞台 ============ */
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .stage.hidden {
+      opacity: 0;
+      transform: scale(.8);
+      pointer-events: none;
+    }
+
+    /* 魔方后方光晕 */
+    .stage::before {
+      content: "";
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 120, 170, .28) 0%, rgba(150, 90, 255, .12) 45%, transparent 70%);
+      filter: blur(10px);
+      animation: glow 5s ease-in-out infinite alternate;
+    }
+    @keyframes glow {
+      from { transform: scale(.9); opacity: .7; }
+      to   { transform: scale(1.15); opacity: 1; }
+    }
+
+    #react {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      transform-style: preserve-3d;
+      animation: rotate 20s linear infinite;
+    }
+    @keyframes rotate {
+      from { transform: rotateX(0deg) rotateY(0deg); }
+      to   { transform: rotateX(360deg) rotateY(360deg); }
+    }
+
+    #react div, #react span {
+      position: absolute;
+      transition: transform .45s ease, box-shadow .45s ease;
+      overflow: hidden;
+    }
+
+    /* 外层图片 */
+    .out_pic {
+      width: 200px;
+      height: 200px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, .28);
+      box-shadow: 0 0 26px rgba(255, 120, 170, .35), inset 0 0 18px rgba(0, 0, 0, .25);
+      opacity: .94;
+    }
+    /* 内层图片 */
+    .in_pic {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, .3);
+      box-shadow: 0 0 18px rgba(180, 130, 255, .4);
+    }
+
+    #react span {
+      display: block;
+      width: 100px;
+      height: 100px;
+      top: 50px;
+      left: 50px;
+    }
+
+    /* ---- 外层六个面定位（合拢） ---- */
+    .out_front  { transform: translateZ(100px); }
+    .out_back   { transform: translateZ(-100px); }
+    .out_left   { transform: rotateY(90deg)  translateZ(100px); }
+    .out_right  { transform: rotateY(-90deg)  translateZ(100px); }
+    .out_top    { transform: rotateX(90deg)   translateZ(100px); }
+    .out_bottom { transform: rotateX(-90deg) translateZ(100px); }
+
+    /* ---- 内层六个面定位（合拢） ---- */
+    .in_front  { transform: translateZ(50px); }
+    .in_back   { transform: translateZ(-50px); }
+    .in_left   { transform: rotateY(90deg)  translateZ(50px); }
+    .in_right  { transform: rotateY(-90deg) translateZ(50px); }
+    .in_top    { transform: rotateX(90deg)   translateZ(50px); }
+    .in_bottom { transform: rotateX(-90deg) translateZ(50px); }
+
+    /* ---- 自动展开：外层散开 ---- */
+    #react.open .out_front  { transform: translateZ(200px); }
+    #react.open .out_back   { transform: translateZ(-200px); }
+    #react.open .out_left   { transform: rotateY(90deg)  translateZ(200px); }
+    #react.open .out_right  { transform: rotateY(-90deg) translateZ(200px); }
+    #react.open .out_top    { transform: rotateX(90deg)  translateZ(200px); }
+    #react.open .out_bottom { transform: rotateX(-90deg) translateZ(200px); }
+
+    /* ---- 自动展开：内层散开 ---- */
+    #react.open .in_front  { transform: translateZ(100px); }
+    #react.open .in_back   { transform: translateZ(-100px); }
+    #react.open .in_left   { transform: rotateY(90deg)  translateZ(100px); }
+    #react.open .in_right  { transform: rotateY(-90deg) translateZ(100px); }
+    #react.open .in_top    { transform: rotateX(90deg)  translateZ(100px); }
+    #react.open .in_bottom { transform: rotateX(-90deg) translateZ(100px); }
+
+    /* ============ 图片渐隐轮播层（不铺满，居中适中尺寸） ============ */
+    #carousel {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    #carousel.show { opacity: 1; visibility: visible; }
+    .carousel-frame {
+      position: relative;
+      width: min(300px, 72vw);
+      height: min(380px, 58vh);
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, .25);
+      box-shadow: 0 0 40px rgba(255, 120, 170, .35);
+      overflow: hidden;
+      background: #1a0b2e;
+    }
+    .carousel-frame img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity .8s ease;
+    }
+    .carousel-frame img.active { opacity: 1; }
+
+    /* ============ 漂浮爱心 ============ */
+    .hearts { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+    .heart {
+      position: absolute;
+      bottom: -40px;
+      font-size: 20px;
+      opacity: 0;
+      animation: floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10%  { opacity: .8; }
+      90%  { opacity: .6; }
+      100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+    }
+
+    /* ============ 音乐控制条 ============ */
+    .music-bar {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .music-btn {
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .1);
+      backdrop-filter: blur(6px);
+      color: #ffd6e8;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .3s, transform .3s;
+    }
+    .music-btn:hover { background: rgba(255, 143, 184, .25); transform: scale(1.08); }
+    /* 中间播放/暂停按钮稍大 */
+    .music-btn.main {
+      width: 52px;
+      height: 52px;
+      font-size: 22px;
+    }
+    .music-btn.playing { animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 143, 184, .4); }
+      50%      { box-shadow: 0 0 0 12px rgba(255, 143, 184, 0); }
+    }
+    .music-name {
+      position: fixed;
+      right: 24px;
+      bottom: 82px;
+      z-index: 10;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: rgba(255, 220, 235, .75);
+      max-width: 60vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ============ 小屏适配：整体缩放魔方 ============ */
+    @media (max-width: 480px) {
+      .stage { transform: scale(.72); }
+      .stage.hidden { transform: scale(.55); }
+      .title-wrap { top: 4vh; }
+      .music-bar { right: 14px; bottom: 14px; gap: 10px; }
+      .music-name { right: 18px; bottom: 74px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- 星空 / 流星背景 -->
+  <canvas id="stars"></canvas>
+
+  <!-- 漂浮爱心层 -->
+  <div class="hearts" id="hearts"></div>
+
+  <!-- 标题 -->
+  <div class="title-wrap">
+    <h1>My Dear Wife 💗</h1>
+    <p>余生是你，满心欢喜</p>
+  </div>
+
+  <!-- 3D 魔方 -->
+  <div class="stage">
+    <div id="react">
+      <div class="out_front">  <img src="https://user84790.na.imgto.link/public/20261225/a599c40e692f6487656630ec-mmexport1798174573242.avif" class="out_pic"></div>
+      <div class="out_back">   <img src="https://user84790.na.imgto.link/public/20261225/ecbe772347acdd329add0ef7-mmexport1798174576277.avif" class="out_pic"></div>
+      <div class="out_left">   <img src="https://user84790.na.imgto.link/public/20261225/4ab3caeb2d25f2cf19a47cf0-mmexport1798174577785.avif" class="out_pic"></div>
+      <div class="out_right">  <img src="https://user84790.na.imgto.link/public/20261225/1cc359a9222141c91673597f-mmexport1798174579917.avif" class="out_pic"></div>
+      <div class="out_top">    <img src="https://user84790.na.imgto.link/public/20261225/0da50fdfcd6b1cb00a7c76d0-mmexport1798174582445.avif" class="out_pic"></div>
+      <div class="out_bottom"> <img src="https://user84790.na.imgto.link/public/20261225/aa18032aa2893ebeec6280ed-mmexport1798174584197.avif" class="out_pic"></div>
+
+      <span class="in_front">  <img src="https://user84790.na.imgto.link/public/20261225/ab617dcbd3fede306b90fcf0-screenshot-2026-12-06-19-44-05-409-com-ss-android-ugc-aweme-1796558643473edit.avif" class="in_pic"></span>
+      <span class="in_back">   <img src="https://user84790.na.imgto.link/public/20261225/1cc359a9222141c91673597f-mmexport1798174579917.avif" class="in_pic"></span>
+      <span class="in_left">   <img src="https://user84790.na.imgto.link/public/20261225/a599c40e692f6487656630ec-mmexport1798174573242.avif" class="in_pic"></span>
+      <span class="in_right"> <img src="https://user84790.na.imgto.link/public/20261225/03b355a0cb35cc8863e0019a-screenshot-2026-12-25-12-56-35-855-com-tencent-mm-1798174628081edit.avif" class="in_pic"></span>
+      <span class="in_top">   <img src="https://user84790.na.imgto.link/public/20261225/aa18032aa2893ebeec6280ed-mmexport1798174584197.avif" class="in_pic"></span>
+      <span class="in_bottom"> <img src="https://user84790.na.imgto.link/public/20261225/4ab3caeb2d25f2cf19a47cf0-mmexport1798174577785.avif" class="in_pic"></span>
+    </div>
+  </div>
+
+  <!-- 图片渐隐轮播层 -->
+  <div id="carousel">
+    <div class="carousel-frame" id="carouselFrame"></div>
+  </div>
+
+  <!-- 音乐控制条：上一首 / 播放暂停 / 下一首 -->
+  <div class="music-bar">
+    <button class="music-btn" id="prevBtn" title="上一首">⏮</button>
+    <button class="music-btn main" id="musicBtn" title="播放 / 暂停">▶</button>
+    <button class="music-btn" id="nextBtn" title="下一首">⏭</button>
+  </div>
+  <div class="music-name" id="musicName">准备播放…</div>
+
+  <script>
+    /* ============================================================
+       背景音乐：三首轮播、播完循环
+       每首歌两个来源：local 本地相对路径（本机测试）
+                          net   网络直链（GitHub 托管 / 上线）
+       先试 local，失败自动回退 net；net 也失败则跳过当前首。
+       ============================================================ */
+    const PLAYLIST = [
+      {
+        name: "浪漫约定",
+        local: "./Why would ever.mp3",
+        net: "https://www.huajiaoai.cn/s/9f25064812858ee3e268f48e0c45920f.mp3"
+      },
+      {
+        name: "不得不爱",
+        local: "./BDBA.mp3",
+        net: "https://www.huajiaoai.cn/s/117bf43fe1ad7c7ef32985423e7113e2.mp3"
+      },
+      {
+        name: "松炎落",
+        local: "./DM_20240226160408_001.mp3",
+        net: "https://www.huajiaoai.cn/s/a1b9c848e03108e7373858dbaa9abb0f.mp3"
+      },
+      {
+        name: "红昭愿",
+        local: "./HZY.mp3",
+        net: "https://www.huajiaoai.cn/s/280d6d083bce149e98ed37c52e12bedd.mp3"
+      },
+      {
+        name: "爱在西元前",
+        local: "./XYQ.mp3",
+        net: "https://www.huajiaoai.cn/s/9bbada033e6e1b75531f87d7ccf7388d.mp3"
+      }
+    ];
+
+    const audio = new Audio();
+    audio.volume = 0.7;
+    let trackIndex = 0;
+    let sourceMode = "local";
+
+    const musicBtn  = document.getElementById("musicBtn");
+    const prevBtn   = document.getElementById("prevBtn");
+    const nextBtn   = document.getElementById("nextBtn");
+    const musicName = document.getElementById("musicName");
+
+    function isNetUrl(url) { return /^https?:\/\//i.test(url); }
+
+    function loadTrack(i) {
+      const track = PLAYLIST[i];
+      sourceMode = "local";
+
+      if (track.local && !isNetUrl(track.local)) {
+        audio.src = track.local;
+      } else if (track.net) {
+        sourceMode = "net";
+        audio.src = track.net;
+      }
+      musicName.textContent = "♪ " + track.name;
+      tryPlay();
+    }
+
+    function tryPlay() {
+      audio.play().catch(() => { /* 被浏览器自动播放策略拦截，等待首次交互 */ });
+    }
+
+    // 手动 / 自动切歌：delta = 1 下一首，-1 上一首，循环索引
+    function goTo(delta) {
+      trackIndex = (trackIndex + delta + PLAYLIST.length) % PLAYLIST.length;
+      loadTrack(trackIndex);
+    }
+
+    // 本地源失败 -> 回退网络源
+    audio.addEventListener("error", () => {
+      const track = PLAYLIST[trackIndex];
+      if (sourceMode === "local" && track.net) {
+        sourceMode = "net";
+        audio.src = track.net;
+        tryPlay();
+      } else {
+        goTo(1);
+      }
+    });
+
+    audio.addEventListener("ended", () => goTo(1));
+
+    // 播放 / 暂停按钮（保留）
+    musicBtn.addEventListener("click", () => {
+      if (audio.paused) { tryPlay(); } else { audio.pause(); }
+    });
+
+    // 上一首 / 下一首
+    prevBtn.addEventListener("click", () => goTo(-1));
+    nextBtn.addEventListener("click", () => goTo(1));
+
+    audio.addEventListener("play",  () => { musicBtn.textContent = "❚❚"; musicBtn.classList.add("playing"); });
+    audio.addEventListener("pause", () => { musicBtn.textContent = "▶";  musicBtn.classList.remove("playing"); });
+
+    // 浏览器自动播放兜底：页面任意首次交互（点击/触摸/按键/切回标签页）立即补播
+    function unlockAndPlay() {
+      tryPlay();
+      ["pointerdown", "touchstart", "keydown", "visibilitychange"].forEach(ev =>
+        window.removeEventListener(ev, unlockAndPlay)
+      );
+    }
+    ["pointerdown", "touchstart", "keydown", "visibilitychange"].forEach(ev =>
+      window.addEventListener(ev, unlockAndPlay)
+    );
+
+    // 进入页面立即尝试自动播放
+    loadTrack(0);
+
+    /* ============================================================
+       魔方两阶段循环动画
+       阶段一（cube）：合拢 5s → 自动展开 → 停留 → 自动闭合
+       阶段二（carousel）：12 张图居中重叠渐隐轮播（不铺满）
+       轮播结束 → 回到阶段一，如此往复
+       ============================================================ */
+    const stage   = document.querySelector(".stage");
+    const react   = document.getElementById("react");
+    const carousel = document.getElementById("carousel");
+    const frame   = document.getElementById("carouselFrame");
+
+    // 收集魔方里的图片地址，复用到轮播层
+    const picSrcs = [...document.querySelectorAll("#react img")].map(img => img.src);
+    picSrcs.forEach(src => {
+      const im = document.createElement("img");
+      im.src = src;
+      frame.appendChild(im);
+    });
+    const carImgs = [...frame.querySelectorAll("img")];
+
+    const CUBE_HOLD = 5000;     // 合拢停留 5s 后展开
+    const OPEN_HOLD = 2500;     // 展开后停留时长
+    const CLOSE_WAIT = 700;      // 闭合过渡等待
+    const SLIDE_DURATION = 1700; // 每张轮播图停留时长
+
+    // 阶段一：魔方展开闭合
+    function runCube() {
+      stage.classList.remove("hidden");
+      carousel.classList.remove("show");
+      react.classList.remove("open");
+
+      // 合拢 5s
+      setTimeout(() => {
+        react.classList.add("open");            // 展开
+        // 展开停留后闭合
+        setTimeout(() => {
+          react.classList.remove("open");       // 闭合
+          // 闭合完成后进入阶段二
+          setTimeout(runCarousel, CLOSE_WAIT);
+        }, OPEN_HOLD);
+      }, CUBE_HOLD);
+    }
+
+    // 阶段二：图片重叠渐隐轮播
+    function runCarousel() {
+      stage.classList.add("hidden");
+      carousel.classList.add("show");
+      carImgs.forEach(im => im.classList.remove("active"));
+
+      let i = 0;
+      function showNext() {
+        if (i >= carImgs.length) {
+          // 轮播结束，回到魔方阶段
+          carousel.classList.remove("show");
+          stage.classList.remove("hidden");
+          runCube();
+          return;
+        }
+        carImgs.forEach(im => im.classList.remove("active"));
+        carImgs[i].classList.add("active");
+        i++;
+        setTimeout(showNext, SLIDE_DURATION);
+      }
+      showNext();
+    }
+
+    // 启动循环
+    runCube();
+
+    /* ============================================================
+       星空 + 流星背景
+       ============================================================ */
+    const canvas = document.getElementById("stars");
+    const ctx = canvas.getContext("2d");
+    let W, H, stars = [], meteors = [];
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const starCount = Math.min(160, Math.floor(W * H / 9000));
+    for (let i = 0; i < starCount; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.3 + .3,
+        alpha: Math.random() * .8 + .2,
+        speed: Math.random() * .02 + .005
+      });
+    }
+
+    function spawnMeteor() {
+      meteors.push({
+        x: Math.random() * W * 0.8 + W * 0.2,
+        y: Math.random() * H * 0.4,
+        len: Math.random() * 120 + 80,
+        speed: Math.random() * 6 + 4,
+        alpha: 1,
+        angle: 30 * Math.PI / 180
+      });
+    }
+
+    function drawScene() {
+      ctx.clearRect(0, 0, W, H);
+
+      for (const s of stars) {
+        s.alpha += s.speed;
+        const a = 0.3 + Math.abs(Math.sin(s.alpha)) * 0.7;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255," + a + ")";
+        ctx.fill();
+      }
+
+      if (Math.random() < 0.03 && meteors.length < 5) spawnMeteor();
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        const cos = Math.cos(m.angle), sin = Math.sin(m.angle);
+        m.x -= m.speed * cos;
+        m.y += m.speed * sin;
+        m.alpha -= 0.008;
+
+        const grad = ctx.createLinearGradient(m.x, m.y, m.x + m.len * cos, m.y - m.len * sin);
+        grad.addColorStop(0, "rgba(255,255,255," + m.alpha + ")");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x + m.len * cos, m.y - m.len * sin);
+        ctx.stroke();
+
+        if (m.alpha <= 0 || m.y > H) meteors.splice(i, 1);
+      }
+      requestAnimationFrame(drawScene);
+    }
+    drawScene();
+
+    /* ============================================================
+       漂浮爱心
+       ============================================================ */
+    const heartsBox = document.getElementById("hearts");
+    const heartEmojis = ["💗", "💖", "💕", "🩷", "❤"];
+    for (let i = 0; i < 14; i++) {
+      const el = document.createElement("span");
+      el.className = "heart";
+      el.textContent = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.fontSize = (Math.random() * 16 + 14) + "px";
+      el.style.animationDuration = (Math.random() * 8 + 8) + "s";
+      el.style.animationDelay = (Math.random() * 10) + "s";
+      heartsBox.appendChild(el);
+    }
+  </script>
+
+</body>
+
+</html>
