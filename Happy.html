@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a0b2e" />
+  <link rel="icon" href="./favicon.ico" type="x-icon">
+  <link rel="shortcut icon" href="./favicon.ico" type="x-icon">
+  <title>新年快乐  王舒航 </title>
+  <style>
+    /* ============ 基础重置 ============ */
+    * { padding: 0; margin: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 20%, #3a1459 0%, #1a0b2e 52%, #050208 100%);
+      font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: #fff;
+    }
+
+    /* ============ 背景星空画布（两屏共用） ============ */
+    #stars {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* 烟花画布（第二屏） */
+    #fireworks {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* ============ 双屏容器 ============ */
+    .screen {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(26px) scale(.98);
+      transition: opacity .7s ease, transform .7s ease, visibility .7s ease;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .screen.active {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      pointer-events: auto;
+    }
+
+    /* ============ 第一屏：回忆魔方 ============ */
+    .title-wrap {
+      position: absolute;
+      top: 6vh;
+      left: 0;
+      right: 0;
+      z-index: 5;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 20px;
+    }
+    .title-wrap h1 {
+      font-size: clamp(22px, 4.5vw, 38px);
+      font-weight: 700;
+      letter-spacing: 2px;
+      background: linear-gradient(90deg, #ffd6e8, #ff8fb8, #c9a7ff, #ffd6e8);
+      background-size: 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: shine 6s linear infinite;
+      text-shadow: 0 0 24px rgba(255, 143, 184, .35);
+    }
+    .title-wrap p {
+      margin-top: 10px;
+      font-size: clamp(13px, 2.4vw, 17px);
+      letter-spacing: 4px;
+      color: rgba(255, 220, 235, .85);
+    }
+    @keyframes shine {
+      from { background-position: 0% 0; }
+      to   { background-position: 300% 0; }
+    }
+
+    .stage {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .stage.hidden {
+      opacity: 0;
+      transform: scale(.8);
+      pointer-events: none;
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 120, 170, .28) 0%, rgba(150, 90, 255, .12) 45%, transparent 70%);
+      filter: blur(10px);
+      animation: glow 5s ease-in-out infinite alternate;
+    }
+    @keyframes glow {
+      from { transform: scale(.9); opacity: .7; }
+      to   { transform: scale(1.15); opacity: 1; }
+    }
+
+    #react {
+      position: relative;
+      width: 200px;
+      height: 200px;
+      transform-style: preserve-3d;
+      animation: rotate 20s linear infinite;
+    }
+    @keyframes rotate {
+      from { transform: rotateX(0deg) rotateY(0deg); }
+      to   { transform: rotateX(360deg) rotateY(360deg); }
+    }
+
+    #react div, #react span {
+      position: absolute;
+      transition: transform .45s ease, box-shadow .45s ease;
+      overflow: hidden;
+    }
+
+    .out_pic {
+      width: 200px;
+      height: 200px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, .28);
+      box-shadow: 0 0 26px rgba(255, 120, 170, .35), inset 0 0 18px rgba(0, 0, 0, .25);
+      opacity: .94;
+    }
+    .in_pic {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, .3);
+      box-shadow: 0 0 18px rgba(180, 130, 255, .4);
+    }
+
+    #react span {
+      display: block;
+      width: 100px;
+      height: 100px;
+      top: 50px;
+      left: 50px;
+    }
+
+    .out_front  { transform: translateZ(100px); }
+    .out_back   { transform: translateZ(-100px); }
+    .out_left   { transform: rotateY(90deg)  translateZ(100px); }
+    .out_right  { transform: rotateY(-90deg)  translateZ(100px); }
+    .out_top    { transform: rotateX(90deg)   translateZ(100px); }
+    .out_bottom { transform: rotateX(-90deg) translateZ(100px); }
+
+    .in_front  { transform: translateZ(50px); }
+    .in_back   { transform: translateZ(-50px); }
+    .in_left   { transform: rotateY(90deg)  translateZ(50px); }
+    .in_right  { transform: rotateY(-90deg) translateZ(50px); }
+    .in_top    { transform: rotateX(90deg)   translateZ(50px); }
+    .in_bottom { transform: rotateX(-90deg) translateZ(50px); }
+
+    #react.open .out_front  { transform: translateZ(200px); }
+    #react.open .out_back   { transform: translateZ(-200px); }
+    #react.open .out_left   { transform: rotateY(90deg)  translateZ(200px); }
+    #react.open .out_right  { transform: rotateY(-90deg) translateZ(200px); }
+    #react.open .out_top    { transform: rotateX(90deg)  translateZ(200px); }
+    #react.open .out_bottom { transform: rotateX(-90deg) translateZ(200px); }
+
+    #react.open .in_front  { transform: translateZ(100px); }
+    #react.open .in_back   { transform: translateZ(-100px); }
+    #react.open .in_left   { transform: rotateY(90deg)  translateZ(100px); }
+    #react.open .in_right  { transform: rotateY(-90deg) translateZ(100px); }
+    #react.open .in_top    { transform: rotateX(90deg)  translateZ(100px); }
+    #react.open .in_bottom { transform: rotateX(-90deg) translateZ(100px); }
+
+    #carousel {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    #carousel.show { opacity: 1; visibility: visible; }
+    .carousel-frame {
+      position: relative;
+      width: min(300px, 72vw);
+      height: min(380px, 58vh);
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, .25);
+      box-shadow: 0 0 40px rgba(255, 120, 170, .35);
+      overflow: hidden;
+      background: #1a0b2e;
+    }
+    .carousel-frame img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity .8s ease;
+    }
+    .carousel-frame img.active { opacity: 1; }
+
+    /* 漂浮爱心 */
+    .hearts { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+    .heart {
+      position: absolute;
+      bottom: -40px;
+      font-size: 20px;
+      opacity: 0;
+      animation: floatUp linear infinite;
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+      10%  { opacity: .8; }
+      90%  { opacity: .6; }
+      100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+    }
+
+    /* ============ 第二屏：新年祝福 ============ */
+    :root {
+      --ink: #fff8f0;
+      --muted: #d8d2e7;
+      --gold: #ffd991;
+      --pink: #ffb6c8;
+      --glass: rgba(255,255,255,.09);
+      --line: rgba(255,255,255,.18);
+    }
+
+    .wrap {
+      width: min(1080px, 92%);
+      margin: 0 auto;
+      padding: 24px 0 120px;
+      position: relative;
+      z-index: 4;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand {
+      color: var(--gold);
+      font-size: .86rem;
+      letter-spacing: .18em;
+    }
+
+    .sound-btn, .action-btn {
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: var(--glass);
+      border-radius: 999px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: .2s ease;
+      backdrop-filter: blur(12px);
+      font-size: .9rem;
+    }
+    .sound-btn:hover, .action-btn:hover {
+      background: rgba(255,255,255,.17);
+      transform: translateY(-2px);
+    }
+
+    .hero {
+      text-align: center;
+      padding: clamp(50px, 9vh, 90px) 0 36px;
+    }
+    .eyebrow {
+      color: var(--gold);
+      letter-spacing: .28em;
+      font-size: .82rem;
+    }
+    .hero h1 {
+      margin: 15px 0 10px;
+      font-family: Georgia, "Songti SC", serif;
+      font-size: clamp(2.7rem, 9vw, 5.2rem);
+      line-height: 1.08;
+      font-weight: 500;
+      text-shadow: 0 5px 35px rgba(255,190,210,.25);
+    }
+    .hero h1 span {
+      display: block;
+      color: var(--pink);
+      font-size: .48em;
+      letter-spacing: .14em;
+      margin-top: 14px;
+    }
+    .hero-copy {
+      max-width: 590px;
+      margin: 22px auto 0;
+      color: var(--muted);
+      line-height: 1.9;
+      font-size: clamp(.96rem, 2.5vw, 1.1rem);
+    }
+
+    .countdown {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 28px;
+    }
+    .time-box {
+      min-width: 66px;
+      padding: 10px 12px;
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+    }
+    .time-box b { display: block; color: var(--gold); font-size: 1.35rem; }
+    .time-box small { color: var(--muted); font-size: .72rem; }
+
+    .card {
+      max-width: 760px;
+      margin: 20px auto 0;
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(255,255,255,.11), rgba(255,255,255,.045));
+      border-radius: 24px;
+      padding: clamp(18px, 4vw, 30px);
+      box-shadow: 0 20px 70px rgba(0,0,0,.18);
+      backdrop-filter: blur(14px);
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-family: Georgia, "Songti SC", serif;
+      font-weight: 500;
+      font-size: 1.45rem;
+    }
+    .hint { color: var(--muted); font-size: .88rem; line-height: 1.7; }
+
+    .message {
+      white-space: pre-line;
+      color: #fff7f4;
+      line-height: 2;
+      font-size: 1rem;
+      margin: 18px 0 0;
+    }
+    .editable {
+      outline: none;
+      border-radius: 10px;
+      transition: background .2s;
+    }
+    .editable:focus { background: rgba(255,255,255,.06); }
+
+    .signature {
+      margin-top: 20px;
+      color: var(--gold);
+      text-align: right;
+      font-family: Georgia, "Songti SC", serif;
+      font-size: 1.04rem;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .wish-card { text-align: center; }
+    .wish-card p { color: var(--muted); line-height: 1.9; margin: 10px auto 0; max-width: 700px; }
+    .sparkle {
+      color: var(--gold);
+      letter-spacing: .4em;
+      font-size: .8rem;
+    }
+
+    .page-footer {
+      text-align: center;
+      color: rgba(255,255,255,.55);
+      font-size: .78rem;
+      padding-top: 30px;
+    }
+
+    /* ============ 音乐控制条（两屏共用） ============ */
+    .music-bar {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .music-btn {
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .1);
+      backdrop-filter: blur(6px);
+      color: #ffd6e8;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .3s, transform .3s;
+    }
+    .music-btn:hover { background: rgba(255, 143, 184, .25); transform: scale(1.08); }
+    .music-btn.main {
+      width: 52px;
+      height: 52px;
+      font-size: 22px;
+    }
+    .music-btn.playing { animation: pulse 2.4s ease-in-out infinite; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 143, 184, .4); }
+      50%      { box-shadow: 0 0 0 12px rgba(255, 143, 184, 0); }
+    }
+    .music-name {
+      position: fixed;
+      right: 24px;
+      bottom: 82px;
+      z-index: 10;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: rgba(255, 220, 235, .75);
+      max-width: 60vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ============ 页面切换按钮（左下） ============ */
+    .nav-bar {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-btn {
+      border: 1px solid rgba(255,255,255,.25);
+      color: #ffd6e8;
+      background: rgba(255,255,255,.1);
+      backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 11px 18px;
+      font-size: .9rem;
+      cursor: pointer;
+      transition: background .3s, transform .3s;
+    }
+    .nav-btn:hover { background: rgba(255,143,184,.25); transform: translateY(-2px); }
+    .nav-hint {
+      font-size: .76rem;
+      color: rgba(255,220,235,.6);
+      letter-spacing: 1px;
+    }
+
+    /* toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 20px);
+      padding: 11px 17px;
+      background: rgba(20,18,35,.92);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: white;
+      opacity: 0;
+      transition: .25s;
+      pointer-events: none;
+      z-index: 11;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* ============ 小屏适配 ============ */
+    @media (max-width: 480px) {
+      .stage { transform: scale(.72); }
+      .stage.hidden { transform: scale(.55); }
+      .title-wrap { top: 4vh; }
+      .music-bar { right: 14px; bottom: 14px; gap: 10px; }
+      .music-name { right: 18px; bottom: 74px; }
+      .nav-bar { left: 14px; bottom: 14px; }
+      .nav-btn { padding: 10px 14px; font-size: .82rem; }
+      .nav-hint { display: none; }
+      .wrap { padding-bottom: 110px; }
+      .time-box { min-width: 58px; padding: 8px 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- 星空 / 流星背景（两屏共用） -->
+  <canvas id="stars"></canvas>
+
+  <!-- 烟花画布（第二屏） -->
+  <canvas id="fireworks"></canvas>
+
+  <!-- ============ 第一屏：回忆魔方 ============ -->
+  <section class="screen active" id="screen1">
+    <div class="hearts" id="hearts"></div>
+
+    <div class="title-wrap">
+      <h1>My Dear partner 💗</h1>
+      <p>相识2026.12.12</p>
+      <p>与你一起，满心欢喜</p>
+    </div>
+
+    <div class="stage">
+      <div id="react">
+        <div class="out_front">  <img src="https://user84790.na.imgto.link/public/20261225/a599c40e692f6487656630ec-mmexport1798174573242.avif" class="out_pic"></div>
+        <div class="out_back">   <img src="https://user84790.na.imgto.link/public/20261225/ecbe772347acdd329add0ef7-mmexport1798174576277.avif" class="out_pic"></div>
+        <div class="out_left">   <img src="https://user84790.na.imgto.link/public/20261225/4ab3caeb2d25f2cf19a47cf0-mmexport1798174577785.avif" class="out_pic"></div>
+        <div class="out_right">  <img src="https://user84790.na.imgto.link/public/20261225/1cc359a9222141c91673597f-mmexport1798174579917.avif" class="out_pic"></div>
+        <div class="out_top">    <img src="https://user84790.na.imgto.link/public/20261225/0da50fdfcd6b1cb00a7c76d0-mmexport1798174582445.avif" class="out_pic"></div>
+        <div class="out_bottom"> <img src="https://user84790.na.imgto.link/public/20261225/aa18032aa2893ebeec6280ed-mmexport1798174584197.avif" class="out_pic"></div>
+
+        <span class="in_front">  <img src="https://user84790.na.imgto.link/public/20261225/ab617dcbd3fede306b90fcf0-screenshot-2026-12-06-19-44-05-409-com-ss-android-ugc-aweme-1796558643473edit.avif" class="in_pic"></span>
+        <span class="in_back">   <img src="https://user84790.na.imgto.link/public/20261225/1cc359a9222141c91673597f-mmexport1798174579917.avif" class="in_pic"></span>
+        <span class="in_left">   <img src="https://user84790.na.imgto.link/public/20261225/a599c40e692f6487656630ec-mmexport1798174573242.avif" class="in_pic"></span>
+        <span class="in_right"> <img src="https://user84790.na.imgto.link/public/20261225/03b355a0cb35cc8863e0019a-screenshot-2026-12-25-12-56-35-855-com-tencent-mm-1798174628081edit.avif" class="in_pic"></span>
+        <span class="in_top">   <img src="https://user84790.na.imgto.link/public/20261225/aa18032aa2893ebeec6280ed-mmexport1798174584197.avif" class="in_pic"></span>
+        <span class="in_bottom"> <img src="https://user84790.na.imgto.link/public/20261225/4ab3caeb2d25f2cf19a47cf0-mmexport1798174577785.avif" class="in_pic"></span>
+      </div>
+    </div>
+
+    <!-- 图片渐隐轮播层 -->
+    <div id="carousel">
+      <div class="carousel-frame" id="carouselFrame"></div>
+    </div>
+  </section>
+
+  <!-- ============ 第二屏：新年祝福 ============ -->
+  <section class="screen" id="screen2">
+    <main class="wrap">
+      <div class="topbar">
+        <div class="brand">A NEW YEAR · A NEW CHAPTER</div>
+        <button class="sound-btn" id="fireworkBtn" type="button">点亮新年烟花 ✨</button>
+      </div>
+
+      <section class="hero">
+        <div class="eyebrow">在一起的温柔，留给你</div>
+        <h1>新年快乐<span>王舒航</span></h1>
+        <p class="hero-copy">
+          愿新一年的每一天，都有值得期待的小事；<br>
+          而我最期待的，是继续陪在你身边。
+        </p>
+        <div class="countdown" aria-label="新年倒计时">
+          <div class="time-box"><b id="days">00</b><small>天</small></div>
+          <div class="time-box"><b id="hours">00</b><small>小时</small></div>
+          <div class="time-box"><b id="minutes">00</b><small>分钟</small></div>
+          <div class="time-box"><b id="seconds">00</b><small>秒</small></div>
+        </div>
+      </section>
+
+      <article class="card">
+        <h2>写给王舒航</h2>
+        <div class="hint">下面的祝福和期许还可以直接点击编辑</div>
+
+        <div class="message editable" contenteditable="true" spellcheck="false" id="loveNote">舒航：
+
+新的一年，想把最真诚的祝福送给你。
+愿你平安健康，做喜欢的事，去想去的地方；
+愿你的努力都有回响，日子里常有欢喜，心里一直有光。
+
+也希望未来的我们，继续认真分享生活里的大事小事，
+一起看更多风景，一起把普通的日子过得闪闪发亮。
+不管新的一年有什么挑战，我都愿意和你并肩面对，
+给你支持、拥抱，还有很多很多偏爱。
+
+新年快乐。愿新一年的每一个明天，都比今天更值得期待。</div>
+        <div class="signature editable" contenteditable="true" spellcheck="false">一直站在你这边的人</div>
+        <div class="controls">
+          <button class="action-btn" id="saveBtn" type="button">保存这段祝福</button>
+          <button class="action-btn" id="resetBtn" type="button">恢复默认文字</button>
+        </div>
+      </article>
+
+      <section class="card wish-card">
+        <div class="sparkle">✦ ✧ ✦</div>
+        <h2>新年心愿</h2>
+        <p class="editable" contenteditable="true" spellcheck="false" id="wish">愿我们都拥有照顾自己的勇气，也拥有彼此陪伴的温柔。
+愿王舒航新年快乐，所愿皆有回响；愿我们的故事，在未来继续写下更多温暖的章节。</p>
+      </section>
+
+      <footer class="page-footer">SSK(松炎落)为王舒航准备的一份新年心意</footer>
+    </main>
+  </section>
+
+  <!-- 音乐控制条：上一首 / 播放暂停 / 下一首 -->
+  <div class="music-bar">
+    <button class="music-btn" id="prevBtn" title="上一首">⏮</button>
+    <button class="music-btn main" id="musicBtn" title="播放 / 暂停">▶</button>
+    <button class="music-btn" id="nextBtn" title="下一首">⏭</button>
+  </div>
+  <div class="music-name" id="musicName">准备播放…</div>
+
+  <!-- 页面切换 -->
+  <nav class="nav-bar">
+    <button class="nav-btn" id="goWishBtn" type="button">新年祝福 🎆</button>
+    <button class="nav-btn" id="goMemoryBtn" type="button" style="display:none">← 记录与美好瞬间</button>
+    <span class="nav-hint">点击切换两页</span>
+  </nav>
+
+  <div class="toast" id="toast">已保存 ✨</div>
+
+  <script>
+    /* ============================================================
+       背景音乐：五首轮播、播完循环（两屏共用，切换不中断）
+       每首歌两个来源：local 本地相对路径（本机测试）
+                          net   网络直链（GitHub 托管 / 上线）
+       先试 local，失败自动回退 net；net 也失败则跳过当前首。
+       ============================================================ */
+    const PLAYLIST = [
+      {
+        name: "浪漫约定",
+        local: "./Why would ever.mp3",
+        net: "https://www.huajiaoai.cn/s/9f25064812858ee3e268f48e0c45920f.mp3"
+      },
+      {
+        name: "不得不爱",
+        local: "./BDBA.mp3",
+        net: "https://www.huajiaoai.cn/s/117bf43fe1ad7c7ef32985423e7113e2.mp3"
+      },
+      {
+        name: "松炎落",
+        local: "./DM_20240226160408_001.mp3",
+        net: "https://www.huajiaoai.cn/s/a1b9c848e03108e7373858dbaa9abb0f.mp3"
+      },
+      {
+        name: "红昭愿",
+        local: "./HZY.mp3",
+        net: "https://www.huajiaoai.cn/s/280d6d083bce149e98ed37c52e12bedd.mp3"
+      },
+      {
+        name: "爱在西元前",
+        local: "./XYQ.mp3",
+        net: "https://www.huajiaoai.cn/s/9bbada033e6e1b75531f87d7ccf7388d.mp3"
+      }
+    ];
+
+    const audio = new Audio();
+    audio.volume = 0.7;
+    let trackIndex = 0;
+    let sourceMode = "local";
+
+    const musicBtn  = document.getElementById("musicBtn");
+    const prevBtn   = document.getElementById("prevBtn");
+    const nextBtn   = document.getElementById("nextBtn");
+    const musicName = document.getElementById("musicName");
+
+    function isNetUrl(url) { return /^https?:\/\//i.test(url); }
+
+    function loadTrack(i) {
+      const track = PLAYLIST[i];
+      sourceMode = "local";
+
+      if (track.local && !isNetUrl(track.local)) {
+        audio.src = track.local;
+      } else if (track.net) {
+        sourceMode = "net";
+        audio.src = track.net;
+      }
+      musicName.textContent = "♪ " + track.name;
+      tryPlay();
+    }
+
+    function tryPlay() {
+      const p = audio.play();
+      if (p && typeof p.catch === "function") p.catch(() => { /* 被浏览器自动播放策略拦截，等待首次交互 */ });
+    }
+
+    function goTo(delta) {
+      trackIndex = (trackIndex + delta + PLAYLIST.length) % PLAYLIST.length;
+      loadTrack(trackIndex);
+    }
+
+    audio.addEventListener("error", () => {
+      const track = PLAYLIST[trackIndex];
+      if (sourceMode === "local" && track.net) {
+        sourceMode = "net";
+        audio.src = track.net;
+        tryPlay();
+      } else {
+        goTo(1);
+      }
+    });
+
+    audio.addEventListener("ended", () => goTo(1));
+
+    musicBtn.addEventListener("click", () => {
+      if (audio.paused) { tryPlay(); } else { audio.pause(); }
+    });
+    prevBtn.addEventListener("click", () => goTo(-1));
+    nextBtn.addEventListener("click", () => goTo(1));
+
+    audio.addEventListener("play",  () => { musicBtn.textContent = "❚❚"; musicBtn.classList.add("playing"); });
+    audio.addEventListener("pause", () => { musicBtn.textContent = "▶";  musicBtn.classList.remove("playing"); });
+
+    function unlockAndPlay() {
+      tryPlay();
+      ["pointerdown", "touchstart", "keydown", "visibilitychange"].forEach(ev =>
+        window.removeEventListener(ev, unlockAndPlay)
+      );
+    }
+    ["pointerdown", "touchstart", "keydown", "visibilitychange"].forEach(ev =>
+      window.addEventListener(ev, unlockAndPlay)
+    );
+
+    loadTrack(0);
+
+    /* ============================================================
+       第一屏：魔方两阶段循环动画
+       阶段一（cube）：合拢 5s → 自动展开 → 停留 → 自动闭合
+       阶段二（carousel）：12 张图居中重叠渐隐轮播
+       轮播结束 → 回到阶段一，如此往复
+       ============================================================ */
+    const stage   = document.querySelector(".stage");
+    const react   = document.getElementById("react");
+    const carousel = document.getElementById("carousel");
+    const frame   = document.getElementById("carouselFrame");
+
+    const picSrcs = [...document.querySelectorAll("#react img")].map(img => img.src);
+    picSrcs.forEach(src => {
+      const im = document.createElement("img");
+      im.src = src;
+      frame.appendChild(im);
+    });
+    const carImgs = [...frame.querySelectorAll("img")];
+
+    const CUBE_HOLD = 5000;
+    const OPEN_HOLD = 2500;
+    const CLOSE_WAIT = 700;
+    const SLIDE_DURATION = 1700;
+
+    function runCube() {
+      stage.classList.remove("hidden");
+      carousel.classList.remove("show");
+      react.classList.remove("open");
+
+      setTimeout(() => {
+        react.classList.add("open");
+        setTimeout(() => {
+          react.classList.remove("open");
+          setTimeout(runCarousel, CLOSE_WAIT);
+        }, OPEN_HOLD);
+      }, CUBE_HOLD);
+    }
+
+    function runCarousel() {
+      stage.classList.add("hidden");
+      carousel.classList.add("show");
+      carImgs.forEach(im => im.classList.remove("active"));
+
+      let i = 0;
+      function showNext() {
+        if (i >= carImgs.length) {
+          carousel.classList.remove("show");
+          stage.classList.remove("hidden");
+          runCube();
+          return;
+        }
+        carImgs.forEach(im => im.classList.remove("active"));
+        carImgs[i].classList.add("active");
+        i++;
+        setTimeout(showNext, SLIDE_DURATION);
+      }
+      showNext();
+    }
+
+    runCube();
+
+    /* ============================================================
+       页面切换：双屏交叉淡入 + 轻微上浮/缩放，音乐不中断
+       ============================================================ */
+    const screen1 = document.getElementById("screen1");
+    const screen2 = document.getElementById("screen2");
+    const goWishBtn = document.getElementById("goWishBtn");
+    const goMemoryBtn = document.getElementById("goMemoryBtn");
+
+    function switchScreen(toWish) {
+      screen1.classList.toggle("active", !toWish);
+      screen2.classList.toggle("active", toWish);
+      goWishBtn.style.display    = toWish ? "none" : "";
+      goMemoryBtn.style.display  = toWish ? "" : "none";
+      if (toWish) autoFireworks(); // 进入祝福页自动放一轮烟花
+      // 切换后回到对应屏顶部，避免第二屏被上次滚动位置卡住
+      if (toWish) screen2.scrollTop = 0; else screen1.scrollTop = 0;
+    }
+    goWishBtn.addEventListener("click", () => switchScreen(true));
+    goMemoryBtn.addEventListener("click", () => switchScreen(false));
+
+    /* ============================================================
+       星空 + 流星背景（共用）
+       ============================================================ */
+    const canvas = document.getElementById("stars");
+    const ctx = canvas.getContext("2d");
+    let W, H, stars = [], meteors = [];
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const starCount = Math.min(160, Math.floor(W * H / 9000));
+    for (let i = 0; i < starCount; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 1.3 + .3,
+        alpha: Math.random() * .8 + .2,
+        speed: Math.random() * .02 + .005
+      });
+    }
+
+    function spawnMeteor() {
+      meteors.push({
+        x: Math.random() * W * 0.8 + W * 0.2,
+        y: Math.random() * H * 0.4,
+        len: Math.random() * 120 + 80,
+        speed: Math.random() * 6 + 4,
+        alpha: 1,
+        angle: 30 * Math.PI / 180
+      });
+    }
+
+    function drawScene() {
+      ctx.clearRect(0, 0, W, H);
+
+      for (const s of stars) {
+        s.alpha += s.speed;
+        const a = 0.3 + Math.abs(Math.sin(s.alpha)) * 0.7;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255," + a + ")";
+        ctx.fill();
+      }
+
+      if (Math.random() < 0.03 && meteors.length < 5) spawnMeteor();
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        const cos = Math.cos(m.angle), sin = Math.sin(m.angle);
+        m.x -= m.speed * cos;
+        m.y += m.speed * sin;
+        m.alpha -= 0.008;
+
+        const grad = ctx.createLinearGradient(m.x, m.y, m.x + m.len * cos, m.y - m.len * sin);
+        grad.addColorStop(0, "rgba(255,255,255," + m.alpha + ")");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x + m.len * cos, m.y - m.len * sin);
+        ctx.stroke();
+
+        if (m.alpha <= 0 || m.y > H) meteors.splice(i, 1);
+      }
+      requestAnimationFrame(drawScene);
+    }
+    drawScene();
+
+    /* ============================================================
+       漂浮爱心（第一屏）
+       ============================================================ */
+    const heartsBox = document.getElementById("hearts");
+    const heartEmojis = ["💗", "💖", "💕", "🩷", "❤"];
+    for (let i = 0; i < 14; i++) {
+      const el = document.createElement("span");
+      el.className = "heart";
+      el.textContent = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.fontSize = (Math.random() * 16 + 14) + "px";
+      el.style.animationDuration = (Math.random() * 8 + 8) + "s";
+      el.style.animationDelay = (Math.random() * 10) + "s";
+      heartsBox.appendChild(el);
+    }
+
+    /* ============================================================
+       第二屏：新年倒计时
+       ============================================================ */
+    function updateCountdown() {
+      const now = new Date();
+      let year = now.getFullYear() + 1;
+      if (now.getMonth() === 0 && now.getDate() === 1) year = now.getFullYear();
+
+      const target = new Date(year, 0, 1, 0, 0, 0);
+      let diff = Math.max(0, target - now);
+
+      const days = Math.floor(diff / 86400000);
+      diff %= 86400000;
+      const hours = Math.floor(diff / 3600000);
+      diff %= 3600000;
+      const minutes = Math.floor(diff / 60000);
+      const seconds = Math.floor((diff % 60000) / 1000);
+
+      document.getElementById("days").textContent = String(days).padStart(2, "0");
+      document.getElementById("hours").textContent = String(hours).padStart(2, "0");
+      document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
+      document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    /* ============================================================
+       第二屏：可编辑祝福（本地保存 / 恢复默认）
+       ============================================================ */
+    const editableIds = ["loveNote", "wish"];
+    const signature = document.querySelector(".signature");
+    const toast = document.getElementById("toast");
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function restoreText() {
+      editableIds.forEach(id => {
+        const saved = localStorage.getItem("newyear-" + id);
+        if (saved) document.getElementById(id).innerText = saved;
+      });
+      const savedSignature = localStorage.getItem("newyear-signature");
+      if (savedSignature) signature.innerText = savedSignature;
+    }
+    restoreText();
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      editableIds.forEach(id => {
+        localStorage.setItem("newyear-" + id, document.getElementById(id).innerText.trim());
+      });
+      localStorage.setItem("newyear-signature", signature.innerText.trim());
+      showToast("祝福已保存在这台设备上 ✨");
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      localStorage.removeItem("newyear-loveNote");
+      localStorage.removeItem("newyear-wish");
+      localStorage.removeItem("newyear-signature");
+      location.reload();
+    });
+
+    /* ============================================================
+       第二屏：轻量烟花效果
+       ============================================================ */
+    const fwCanvas = document.getElementById("fireworks");
+    const fwCtx = fwCanvas.getContext("2d");
+    let particles = [];
+
+    function resizeFirework() {
+      const ratio = window.devicePixelRatio || 1;
+      fwCanvas.width = innerWidth * ratio;
+      fwCanvas.height = innerHeight * ratio;
+      fwCanvas.style.width = innerWidth + "px";
+      fwCanvas.style.height = innerHeight + "px";
+      fwCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+    resizeFirework();
+    addEventListener("resize", resizeFirework);
+
+    function burst(x, y) {
+      const colors = ["#ffd991", "#ffb6c8", "#d9c5ff", "#ffffff", "#ff8f9f"];
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 4 + 1;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 70 + Math.random() * 25,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: Math.random() * 2.4 + 1
+        });
+      }
+    }
+
+    function animateFirework() {
+      fwCtx.clearRect(0, 0, innerWidth, innerHeight);
+      particles = particles.filter(p => p.life > 0);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.035;
+        p.vx *= 0.99;
+        p.life--;
+        fwCtx.globalAlpha = Math.min(1, p.life / 35);
+        fwCtx.fillStyle = p.color;
+        fwCtx.beginPath();
+        fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fwCtx.fill();
+      });
+      fwCtx.globalAlpha = 1;
+      requestAnimationFrame(animateFirework);
+    }
+    animateFirework();
+
+    function launchFireworks(times) {
+      for (let i = 0; i < times; i++) {
+        setTimeout(() => burst(
+          innerWidth * (.2 + Math.random() * .6),
+          innerHeight * (.18 + Math.random() * .42)
+        ), i * 240);
+      }
+    }
+    function autoFireworks() { launchFireworks(3); }
+
+    document.getElementById("fireworkBtn").addEventListener("click", () => launchFireworks(4));
+  </script>
+
+</body>
+
+</html>
